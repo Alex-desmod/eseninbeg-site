@@ -1,31 +1,45 @@
 <div id="participants-list">
 
+    {% if participants_by_heat %}
+
+    {% for group in participant_heat_groups %}
+    <div class="{% if not forloop.first %}mt-10{% endif %}" data-heat-group>
+        <h3 class="text-center font-semibold mb-4">{{ group.distance.name }}</h3>
+
+        <div class="flex flex-wrap justify-center gap-2 mb-4" role="tablist"
+             aria-label="Забеги — {{ group.distance.name }}">
+            {% for heat in group.heats %}
+            <button type="button"
+                    role="tab"
+                    aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                    aria-controls="heat-{{ group.distance.id }}-{{ heat.number }}"
+                    data-heat-tab="{{ heat.number }}"
+                    class="cursor-pointer rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-600
+                           hover:border-neutral-500 transition-colors
+                           aria-selected:border-brand-dark aria-selected:bg-brand-dark aria-selected:text-white">
+                Забег {{ heat.number }}
+            </button>
+            {% endfor %}
+        </div>
+
+        {% for heat in group.heats %}
+        <div id="heat-{{ group.distance.id }}-{{ heat.number }}"
+             role="tabpanel"
+             data-heat-panel="{{ heat.number }}"
+             {% if not forloop.first %}hidden{% endif %}>
+            {% include 'events/partials/participants_table.html' with athletes=heat.athletes %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% else %}
+
     {% for group in participant_groups %}
     <div class="{% if not forloop.first %}mt-10{% endif %}">
         <h3 class="text-center font-semibold mb-4">{{ group.distance.name }}</h3>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead>
-                    <tr class="md:text-sm uppercase tracking-widest text-neutral-500">
-                        <th scope="col" class="py-2 pr-4 font-medium">Фамилия, имя</th>
-                        <th scope="col" class="py-2 pr-4 font-medium">Год рождения</th>
-                        <th scope="col" class="py-2 pr-4 font-medium">Город</th>
-                        <th scope="col" class="py-2 font-medium text-right">Номер</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for athlete in group.athletes %}
-                    <tr class="border-t border-neutral-200">
-                        <td class="py-2 pr-4">{{ athlete.surname }} {{ athlete.name }}</td>
-                        <td class="py-2 pr-4">{{ athlete.birth_date|date:'Y' }}</td>
-                        <td class="py-2 pr-4">{{ athlete.city }}</td>
-                        <td class="py-2 tabular-nums text-right">{{ athlete.bib_number|default_if_none:'—' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {% include 'events/partials/participants_table.html' with athletes=group.athletes %}
     </div>
     {% endfor %}
 
@@ -59,6 +73,8 @@
         <span class="text-neutral-300">Далее &#8250;</span>
         {% endif %}
     </nav>
+    {% endif %}
+
     {% endif %}
 
 </div>

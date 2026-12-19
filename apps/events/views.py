@@ -19,9 +19,41 @@ def russian_sort_key(value):
     return (value or '').lower().replace('ё', 'е')
 
 
+def _group_by_heat(registrations):
+    """Distances -> heats -> athletes with an assigned heat number.
+
+    Keeps the alphabetical order of `registrations` inside every heat and
+    skips athletes without a heat number.
+    """
+    by_distance = {}
+    for registration in registrations:
+        if registration.heat is None:
+            continue
+        heats = by_distance.setdefault(registration.distance_id, {
+            'distance': registration.distance,
+            'heats': {},
+        })['heats']
+        heats.setdefault(registration.heat, []).append(registration)
+
+    return [
+        {
+            'distance': data['distance'],
+            'heats': [
+                {'number': number, 'athletes': athletes}
+                for number, athletes in sorted(data['heats'].items())
+            ],
+        }
+        for _, data in sorted(by_distance.items())
+    ]
+
+
 def get_participants_context(event, request):
-    """Paid registrations of the event, paginated 25 per page and grouped
-    by distance within the current page (for per-distance tables)."""
+    """Paid registrations of the event.
+
+    Normally paginated 25 per page and grouped by distance. When
+    `event.participants_by_heat` is set, the whole alphabet list is grouped
+    by heat inside each distance instead (no pagination).
+    """
     # Sorted in Python: SQLite cannot sort Russian text alphabetically
     # (its LOWER() is ASCII-only and it compares by byte/code point).
     registrations = list(
@@ -36,6 +68,15 @@ def get_participants_context(event, request):
         r.birth_date or date.min,
         r.pk,
     ))
+
+    if event.participants_by_heat:
+        heat_groups = _group_by_heat(registrations)
+        return {
+            'participants_by_heat': True,
+            'participant_heat_groups': heat_groups,
+            'has_participants': bool(heat_groups),
+        }
+
     paginator = Paginator(registrations, PARTICIPANTS_PER_PAGE)
     page = paginator.get_page(request.GET.get('participants_page'))
 
@@ -46,6 +87,7 @@ def get_participants_context(event, request):
         groups[-1]['athletes'].append(registration)
 
     return {
+        'participants_by_heat': False,
         'participants_page': page,
         'participant_groups': groups,
         'has_participants': page.paginator.count > 0,

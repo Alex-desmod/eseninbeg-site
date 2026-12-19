@@ -83,9 +83,9 @@ class MediaItemInline(admin.TabularInline):
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
     form = EventAdminForm
-    list_display = ['home_order', 'title', 'date', 'location', 'status', 'waitlist_enabled']
+    list_display = ['home_order', 'title', 'date', 'location', 'status', 'waitlist_enabled', 'participants_by_heat']
     list_display_links = ['title']
-    list_editable = ['home_order', 'waitlist_enabled']
+    list_editable = ['home_order', 'waitlist_enabled', 'participants_by_heat']
     prepopulated_fields = {'slug': ('title',)}
     filter_horizontal = ['partners']
     inlines = [DistanceInline, ScheduleItemInline, BibPickupInfoInline, VenueInfoInline, MediaItemInline]

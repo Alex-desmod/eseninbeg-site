@@ -84,6 +84,8 @@ class Event(models.Model):
         default='external',
         help_text='external — по ссылке, internal — форма регистрации на сайте, none — без регистрации'
     )
+    participants_by_heat = models.BooleanField('Список участников по забегам', default=False,
+                                               help_text='Для отображения списка по забегам при регистрации на сайте')
     registration_url = models.URLField('Ссылка на регистрацию', blank=True,
                                        help_text='Используется при способе "Внешняя ссылка"')
     payment_recipient = models.CharField('Получатель платежа', max_length=200, blank=True)

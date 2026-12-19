@@ -59,6 +59,7 @@ class Registration(models.Model):
         help_text='Назначается автоматически после подтверждения оплаты. '
                   'Можно изменить вручную; номера должны быть уникальны в рамках события'
     )
+    heat = models.PositiveSmallIntegerField('Номер забега', null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
