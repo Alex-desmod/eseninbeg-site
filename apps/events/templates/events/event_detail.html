@@ -408,7 +408,7 @@
                             aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
                             tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
                             data-top-results-tab
-                            class="rounded-md border px-4 py-2 text-sm font-medium transition-colors
+                            class="cursor-pointer rounded-md border px-4 py-2 text-sm font-medium transition-colors
                                    {% if forloop.first %}border-brand-dark bg-brand-dark text-white{% else %}border-neutral-300 text-neutral-600 hover:border-neutral-500{% endif %}">
                         {{ group.distance.name }}
                     </button>
