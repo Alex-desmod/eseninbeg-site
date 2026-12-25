@@ -1,5 +1,7 @@
 // smooth opening/closing <details> (Web Animations API).
 
+const accordions = [];
+
 class SmoothDetails {
     constructor(el) {
         this.el = el;
@@ -11,6 +13,7 @@ class SmoothDetails {
 
         if (!this.summary || !this.content) return;
 
+        accordions.push(this);
         this.summary.addEventListener('click', (e) => this.onClick(e));
     }
 
@@ -23,6 +26,13 @@ class SmoothDetails {
         } else if (this.isExpanding || this.el.open) {
             this.shrink();
         }
+    }
+
+    close() {
+        if (!this.el.open || this.isClosing) return;
+
+        this.el.style.overflow = 'hidden';
+        this.shrink();
     }
 
     shrink() {
@@ -43,6 +53,11 @@ class SmoothDetails {
     }
 
     open() {
+        // Keep only one accordion expanded at a time.
+        accordions.forEach((other) => {
+            if (other !== this) other.close();
+        });
+
         this.el.style.height = `${this.el.offsetHeight}px`;
         this.el.open = true;
         window.requestAnimationFrame(() => this.expand());

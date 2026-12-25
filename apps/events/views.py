@@ -2,13 +2,16 @@ from datetime import date
 
 from django.core.paginator import Paginator
 from django.db import IntegrityError
+from django.db.models import F, Window
+from django.db.models.functions import Coalesce, RowNumber
 from django.shortcuts import render, get_object_or_404
 from django.views.generic import DetailView
 from apps.results.models import ResultEntry
-from .models import Event, DistanceRecord, WaitlistEntry
+from .models import Event, Distance, DistanceRecord, WaitlistEntry
 from .forms import WaitlistForm
 
 PARTICIPANTS_PER_PAGE = 25
+TOP_RESULTS_LIMIT = 10
 
 
 def russian_sort_key(value):
@@ -101,6 +104,51 @@ def participants_list(request, slug):
     return render(request, 'events/partials/participants_list.html', context)
 
 
+def get_top_results(event):
+    """Top 10 result times per distance and gender across all event dates."""
+    ranked_results = (
+        ResultEntry.objects.filter(distance__event=event, status='')
+        .exclude(chip_time__isnull=True, gun_time__isnull=True)
+        .annotate(
+            result_time=Coalesce('chip_time', 'gun_time'),
+            rank=Window(
+                expression=RowNumber(),
+                partition_by=[F('distance_id'), F('gender')],
+                order_by=[
+                    F('result_time').asc(),
+                    F('date').asc(),
+                    F('surname').asc(),
+                    F('name').asc(),
+                    F('pk').asc(),
+                ],
+            ),
+        )
+        .filter(rank__lte=TOP_RESULTS_LIMIT)
+        .order_by('distance_id', 'gender', 'rank')
+    )
+
+    grouped = {}
+    for entry in ranked_results:
+        distance_group = grouped.setdefault(
+            entry.distance_id, {'female': [], 'male': []}
+        )
+        if entry.gender in distance_group:
+            distance_group[entry.gender].append(entry)
+
+    if not grouped:
+        return []
+
+    distances = Distance.objects.filter(event=event).order_by('pk')
+    return [
+        {
+            'distance': distance,
+            'female': grouped.get(distance.pk, {}).get('female', []),
+            'male': grouped.get(distance.pk, {}).get('male', []),
+        }
+        for distance in distances
+    ]
+
+
 # Create your views here.
 class EventDetailView(DetailView):
     model = Event
@@ -120,6 +168,7 @@ class EventDetailView(DetailView):
             .distinct()
             .order_by('-date__year')
         )
+        context['top_results'] = get_top_results(self.object)
         context.update(get_participants_context(self.object, self.request))
         return context
 
