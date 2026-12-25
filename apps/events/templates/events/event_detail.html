@@ -384,12 +384,56 @@
                             </div>
                             {% endif %}
                             <p class="mt-2 text-sm text-center text-neutral-600">
-                                {{ record.athlete }} - {{ record.result_time }} ({{ record.date|date:"Y" }}) {{ group.grouper.name }}
+                                {{ record.athlete }} - {{ record.result_time }} ({{ record.date|date:"d.m.Y" }}) {{ group.grouper.name }}
                             </p>
                         </div>
                         {% endfor %}
                     </div>
                 {% endfor %}
+            {% endif %}
+
+            {% if top_results %}
+            <section id="top-results" aria-labelledby="top-results-title">
+                <h3 id="top-results-title" class="text-center font-semibold mb-4">
+                    Топ-10
+                </h3>
+
+                {% if top_results|length > 1 %}
+                <div class="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Дистанции">
+                    {% for group in top_results %}
+                    <button type="button"
+                            role="tab"
+                            id="top-results-tab-{{ group.distance.pk }}"
+                            aria-controls="top-results-panel-{{ group.distance.pk }}"
+                            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                            tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+                            data-top-results-tab
+                            class="rounded-md border px-4 py-2 text-sm font-medium transition-colors
+                                   {% if forloop.first %}border-brand-dark bg-brand-dark text-white{% else %}border-neutral-300 text-neutral-600 hover:border-neutral-500{% endif %}">
+                        {{ group.distance.name }}
+                    </button>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-center text-sm uppercase tracking-widest text-neutral-500 mb-4">
+                    {{ top_results.0.distance.name }}
+                </p>
+                {% endif %}
+
+                {% for group in top_results %}
+                <div id="top-results-panel-{{ group.distance.pk }}"
+                     role="tabpanel"
+                     aria-label="{{ group.distance.name }}"
+                     data-top-results-panel
+                     {% if not forloop.first %}hidden{% endif %}
+                     class="{% if top_results|length > 1 %}mt-6{% endif %}">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
+                        {% include 'events/partials/top_results_column.html' with title='Женщины' entries=group.female %}
+                        {% include 'events/partials/top_results_column.html' with title='Мужчины' entries=group.male %}
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
             {% endif %}
 
         </div>
@@ -472,6 +516,9 @@
     <script src="{% static 'js/gallery-lightbox.js' %}" defer></script>
     <script src="{% static 'js/details-accordion.js' %}" defer></script>
     <script src="{% static 'js/records-shine.js' %}" defer></script>
+    {% if top_results|length > 1 %}
+    <script src="{% static 'js/top-results-tabs.js' %}" defer></script>
+    {% endif %}
 
     {# ---------- Bottom image ---------- #}
     {% if event.bottom_image %}

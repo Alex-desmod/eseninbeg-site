@@ -1,0 +1,25 @@
+{% load duration_filters %}
+<div>
+    <h4 class="text-center text-sm uppercase tracking-widest text-neutral-500 mb-2">{{ title }}</h4>
+    {% if entries %}
+    <ol>
+        {% for entry in entries %}
+        <li class="flex items-baseline gap-3 py-2{% if not forloop.last %} border-b border-neutral-200{% endif %}">
+            <span class="w-5 shrink-0 text-right text-sm tabular-nums text-neutral-400">{{ forloop.counter }}</span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-medium">{{ entry.full_name }}</span>
+                {% if entry.city %}
+                <span class="block text-xs text-neutral-500">{{ entry.city }}</span>
+                {% endif %}
+            </span>
+            <span class="flex shrink-0 flex-col items-end">
+                <span class="font-semibold tabular-nums text-brand-dark">{{ entry.result_time|duration_hms }}</span>
+                <span class="text-xs tabular-nums text-neutral-500">{{ entry.date|date:"m.d.Y" }}</span>
+            </span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-center text-sm text-neutral-400">Нет результатов</p>
+    {% endif %}
+</div>
